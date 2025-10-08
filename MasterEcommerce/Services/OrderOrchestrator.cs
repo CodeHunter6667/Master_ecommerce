@@ -17,13 +17,11 @@ public class OrderOrchestrator : IOrderOrchestrator
     private readonly IMessageBusService _messageBus;
     private readonly ILogger<OrderOrchestrator> _logger;
 
-    // Dicionário para armazenar o estado dos pedidos em processamento (thread-safe)
     private readonly ConcurrentDictionary<Guid, OrderProcessingState> _orderStates;
     
-    // Configurações de timeout e retry
-    private readonly TimeSpan _orderTimeout = TimeSpan.FromMinutes(5); // Timeout de 5 minutos
-    private readonly TimeSpan _retryInterval = TimeSpan.FromMinutes(1); // Retry a cada 1 minuto
-    private readonly int _maxRetries = 3; // Máximo de 3 tentativas
+    private readonly TimeSpan _orderTimeout = TimeSpan.FromMinutes(5); 
+    private readonly TimeSpan _retryInterval = TimeSpan.FromMinutes(1); 
+    private readonly int _maxRetries = 3; 
 
     private readonly Timer _backgroundTimer;
 
@@ -33,7 +31,6 @@ public class OrderOrchestrator : IOrderOrchestrator
         _logger = logger;
         _orderStates = new ConcurrentDictionary<Guid, OrderProcessingState>();
         
-        // Timer para verificar pedidos pendentes a cada 30 segundos
         _backgroundTimer = new Timer(ProcessPendingOrders, null, TimeSpan.FromSeconds(30), TimeSpan.FromSeconds(30));
     }
 
@@ -87,13 +84,11 @@ public class OrderOrchestrator : IOrderOrchestrator
         
         lock (state)
         {
-            // Verifica se já foi processado
             if (state.IsCompleted)
             {
                 return;
             }
 
-            // Aguarda tanto o pagamento quanto o inventário serem processados
             if (!state.PaymentProcessed || !state.InventoryChecked)
             {
                 _logger.LogInformation("Order {OrderId} still waiting for processing. Payment: {PaymentProcessed}, Inventory: {InventoryChecked}",
@@ -101,7 +96,6 @@ public class OrderOrchestrator : IOrderOrchestrator
                 return;
             }
 
-            // Marca como em processamento para evitar processamento duplo
             if (!state.IsProcessing)
             {
                 state.IsProcessing = true;
@@ -113,7 +107,6 @@ public class OrderOrchestrator : IOrderOrchestrator
         {
             try
             {
-                // Verifica se ambos foram aprovados
                 if (state.PaymentApproved && state.InventoryAvailable)
                 {
                     await HandleOrderApprovedAsync(state);
@@ -123,7 +116,6 @@ public class OrderOrchestrator : IOrderOrchestrator
                     await HandleOrderRejectedAsync(state);
                 }
 
-                // Marca como concluído e remove o estado após processar
                 lock (state)
                 {
                     state.IsCompleted = true;
@@ -152,7 +144,6 @@ public class OrderOrchestrator : IOrderOrchestrator
         _logger.LogInformation("Order {OrderId} approved - sending confirmation email and scheduling shipping",
             state.OrderId);
 
-        // Envia email de confirmação
         var confirmationEmail = new SendEmailMessage
         {
             To = state.CustomerEmail ?? "",
@@ -168,7 +159,6 @@ public class OrderOrchestrator : IOrderOrchestrator
 
         _messageBus.Publish("email.send", confirmationEmail);
 
-        // Agenda o envio
         var shippingMessage = new ScheduleShippingMessage
         {
             OrderId = state.OrderId,
@@ -198,7 +188,6 @@ public class OrderOrchestrator : IOrderOrchestrator
         _logger.LogInformation("Order {OrderId} rejected. Reason: {FailureReason}",
             state.OrderId, failureReason);
 
-        // Envia email de falha
         var failureEmail = new SendEmailMessage
         {
             To = state.CustomerEmail ?? "",
@@ -315,7 +304,6 @@ public class OrderOrchestrator : IOrderOrchestrator
     {
         _logger.LogWarning("Processing timeout order {OrderId}", orderState.OrderId);
 
-        // Define razões de falha baseadas no que não foi recebido
         var reasons = new List<string>();
         
         if (!orderState.PaymentProcessed)
@@ -324,7 +312,6 @@ public class OrderOrchestrator : IOrderOrchestrator
         if (!orderState.InventoryChecked)
             reasons.Add("Timeout na verificação do estoque");
 
-        // Simula uma resposta de falha para completar o processamento
         if (!orderState.PaymentProcessed)
         {
             orderState.PaymentProcessed = true;
@@ -339,7 +326,6 @@ public class OrderOrchestrator : IOrderOrchestrator
             orderState.InventoryFailureReason = "Timeout na verificação";
         }
 
-        // Agenda o processamento assíncrono
         Task.Run(async () =>
         {
             try
@@ -360,10 +346,6 @@ public class OrderOrchestrator : IOrderOrchestrator
 
         _logger.LogInformation("Retrying order {OrderId} (attempt {RetryCount}/{MaxRetries}). Payment: {PaymentProcessed}, Inventory: {InventoryChecked}",
             orderState.OrderId, orderState.RetryCount, _maxRetries, orderState.PaymentProcessed, orderState.InventoryChecked);
-
-        // Reenviar mensagens para serviços que não responderam
-        // Isso pode ser implementado se você tiver mensagens específicas para retry
-        // Por enquanto, apenas logamos para monitoramento
         
         if (!orderState.PaymentProcessed)
         {
@@ -378,7 +360,6 @@ public class OrderOrchestrator : IOrderOrchestrator
         }
     }
 
-    // Método para limpeza de recursos
     public void Dispose()
     {
         _backgroundTimer?.Dispose();
@@ -393,22 +374,18 @@ public class OrderProcessingState
     public decimal TotalAmount { get; set; }
     public List<OrderItemMessage>? Items { get; set; }
     
-    // Controle de estado
     public DateTime CreatedAt { get; set; }
     public bool IsProcessing { get; set; }
     public bool IsCompleted { get; set; }
     
-    // Controle de retry
     public int RetryCount { get; set; }
     public DateTime? LastRetryAt { get; set; }
 
-    // Estado do pagamento
     public bool PaymentProcessed { get; set; }
     public bool PaymentApproved { get; set; }
     public string? PaymentFailureReason { get; set; }
     public DateTime? PaymentReceivedAt { get; set; }
 
-    // Estado do inventário
     public bool InventoryChecked { get; set; }
     public bool InventoryAvailable { get; set; }
     public string? InventoryFailureReason { get; set; }

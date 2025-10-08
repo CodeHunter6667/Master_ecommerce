@@ -28,7 +28,6 @@ public class OrdersController : ControllerBase
     {
         try
         {
-            // Validações básicas
             if (string.IsNullOrEmpty(request.CustomerEmail) || 
                 string.IsNullOrEmpty(request.CustomerName) ||
                 request.Items == null || !request.Items.Any())
@@ -72,10 +71,8 @@ public class OrdersController : ControllerBase
                 CreatedAt = DateTime.UtcNow
             };
 
-            // Inicializa o estado no orquestrador
             _orchestrator.InitializeOrder(orderMessage);
 
-            // Publica a mensagem para AMBOS os serviços (filas específicas)
             _messageBus.Publish("order.payment", orderMessage);
             _messageBus.Publish("order.inventory", orderMessage);
 
@@ -99,7 +96,6 @@ public class OrdersController : ControllerBase
     [HttpGet("{orderId}")]
     public IActionResult GetOrderStatus(Guid orderId)
     {
-        // Em um cenário real, consultaria o banco de dados
         return Ok(new { OrderId = orderId, Status = "Processing" });
     }
 }

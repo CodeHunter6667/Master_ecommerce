@@ -23,10 +23,8 @@ public class EmailService : IEmailService
         _logger.LogInformation("Sending email to {To} for order {OrderId}",
             emailMessage.To, emailMessage.OrderId);
 
-        // Simula o envio do email
         await Task.Delay(1000);
 
-        // Log do "envio" do email (em um cenário real, aqui seria integrado com um provedor de email)
         _logger.LogInformation("EMAIL SENT:\n" +
                               "To: {To}\n" +
                               "Subject: {Subject}\n" +

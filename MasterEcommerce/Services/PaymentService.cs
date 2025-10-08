@@ -25,10 +25,8 @@ public class PaymentService : IPaymentService
     {
         _logger.LogInformation("Processing payment for order {OrderId}", order.OrderId);
 
-        // Simula processamento do pagamento com delay
         await Task.Delay(2000);
 
-        // Simula aprovação ou rejeição aleatória (70% de chance de aprovação)
         var isApproved = _random.NextDouble() > 0.3;
         
         var paymentResult = new PaymentProcessedMessage

@@ -23,10 +23,8 @@ public class ShippingService : IShippingService
     {
         _logger.LogInformation("Processing shipping for order {OrderId}", shippingMessage.OrderId);
 
-        // Simula o agendamento e processamento da entrega
         await Task.Delay(3000);
 
-        // Gera um número de rastreamento fictício
         var trackingNumber = $"TRK{DateTime.UtcNow.Ticks.ToString()[^8..]}";
 
         var shippingResult = new ShippingProcessedMessage
@@ -36,10 +34,8 @@ public class ShippingService : IShippingService
             ShippedAt = DateTime.UtcNow
         };
 
-        // Envia mensagem informando que o pedido foi enviado
         _messageBus.Publish("shipping.processed", shippingResult);
 
-        // Envia email para o cliente informando sobre o envio
         var emailMessage = new SendEmailMessage
         {
             To = shippingMessage.CustomerEmail,

@@ -24,7 +24,7 @@ public class RabbitMQService : IMessageBusService, IDisposable
         
         var factory = new ConnectionFactory
         {
-            HostName = "localhost", // Para desenvolvimento local
+            HostName = "localhost", 
             UserName = "guest",
             Password = "guest"
         };

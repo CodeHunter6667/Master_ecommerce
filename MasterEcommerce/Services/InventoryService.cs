@@ -19,14 +19,13 @@ public class InventoryService : IInventoryService
         _messageBus = messageBus;
         _logger = logger;
         
-        // Mock de inventário - inicializa com alguns produtos
         _inventory = new Dictionary<int, int>
         {
-            { 1, 10 }, // Produto 1 - 10 unidades
-            { 2, 5 },  // Produto 2 - 5 unidades
-            { 3, 0 },  // Produto 3 - sem estoque
-            { 4, 20 }, // Produto 4 - 20 unidades
-            { 5, 3 }   // Produto 5 - 3 unidades
+            { 1, 10 }, 
+            { 2, 5 },  
+            { 3, 0 },  
+            { 4, 20 }, 
+            { 5, 3 }   
         };
     }
 
@@ -34,7 +33,6 @@ public class InventoryService : IInventoryService
     {
         _logger.LogInformation("Checking inventory for order {OrderId}", order.OrderId);
 
-        // Simula delay do processamento
         await Task.Delay(1500);
 
         var itemResults = new List<InventoryItemResult>();
